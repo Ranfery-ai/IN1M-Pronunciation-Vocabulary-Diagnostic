@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#111827" />
   <title>IN1M — Diagnóstico de Vocabulario y Pronunciación</title>
   <link rel="stylesheet" href="style.css" />
-</head>
+<style>#vocabPanel [hidden]{display:none!important} #vocabPanel .word{overflow-wrap:anywhere}</style></head>
 <body>
   <main class="app-shell">
     <header class="hero">
@@ -44,7 +44,7 @@
 
       <section class="card word-card">
         <p class="section-label">DIAGNÓSTICO DE VOCABULARIO</p>
-        <p class="instruction">Usa esta palabra en una oración en inglés. Si no puedes usarla o no la conoces, pulsa <strong>OMITIR</strong>.</p>
+        <p class="instruction">Usa la palabra en inglés. Si aparece un reto, responde las dos partes. Si no puedes usarla o no la conoces, pulsa <strong>OMITIR</strong>.</p>
 
         <div id="vocabWord" class="word">choose</div>
         <div id="vocabIpa" class="ipa hidden"></div>
@@ -78,7 +78,7 @@
           <div class="stat"><span id="doneCount" style="font-size:1.35rem">0 de 30</span><small>PROGRESO</small></div>
         </div>
         <p class="fineprint">La efectividad es el porcentaje de palabras aprobadas entre las intentadas. Cuenta el último intento evaluado de cada palabra. Las omitidas solo suman al progreso. Usa Siguiente para avanzar sin cambiar tu resultado.</p>
-        <p class="fineprint">Para aprobar, usa la palabra exacta en una oración de al menos tres palabras. El sistema detecta repeticiones y algunos errores frecuentes. No verifica todos los usos ni toda la gramática.</p>
+        <p class="fineprint">Usa la palabra exacta en una oración de al menos tres palabras. En Advanced, responde las dos partes en inglés con ocho palabras o más y completa la autoevaluación. Para avanzar, termina la lista y aprueba al menos el 90% del total. Las omitidas no cuentan como aprobadas. El sistema detecta repeticiones y algunos errores frecuentes. No verifica todos los usos ni toda la gramática.</p>
       </section>
     </section>
 
@@ -162,6 +162,6 @@
     </footer>
   </main>
 
-  <script src="app.js?v=usage-4"></script>
+  <script src="app.js?v=challenge-5"></script>
 </body>
 </html>
