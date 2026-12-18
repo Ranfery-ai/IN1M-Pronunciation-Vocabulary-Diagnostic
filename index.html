@@ -22,7 +22,7 @@
       <button class="mode-card active" id="vocabModeBtn">
         <span class="mode-number">1</span>
         <strong>VOCABULARIO</strong>
-        <small>Usa la palabra en una oración o pasa.</small>
+        <small>Usa la palabra en una oración o pulsa Omitir.</small>
       </button>
       <button class="mode-card" id="pronModeBtn">
         <span class="mode-number">2</span>
@@ -35,7 +35,7 @@
       <section class="card progress-card">
         <div class="progress-row">
           <span id="vocabProgressText">Palabra 1 de 30</span>
-          <span id="vocabScoreText">Activas: 0</span>
+          <span id="vocabScoreText">Aprobadas: 0</span>
         </div>
         <div class="progress-track">
           <div id="vocabProgressBar" class="progress-bar"></div>
@@ -44,14 +44,14 @@
 
       <section class="card word-card">
         <p class="section-label">DIAGNÓSTICO DE VOCABULARIO</p>
-        <p class="instruction">Usa esta palabra en una oración en inglés. Si no puedes usarla o no la conoces, pulsa <strong>PASAR</strong>.</p>
+        <p class="instruction">Usa esta palabra en una oración en inglés. Si no puedes usarla o no la conoces, pulsa <strong>OMITIR</strong>.</p>
 
         <div id="vocabWord" class="word">choose</div>
         <div id="vocabIpa" class="ipa hidden"></div>
 
         <div class="action-row">
           <button id="sentenceBtn" class="primary">🎙 USAR EN UNA ORACIÓN</button>
-          <button id="passBtn">⏭ PASAR</button>
+          <button id="passBtn">⏭ OMITIR</button>
           <button id="vocabListenBtn">🔊 ESCUCHAR PALABRA</button>
         </div>
 
@@ -69,12 +69,16 @@
 
       <section class="card">
         <p class="section-label">RESULTADO DE VOCABULARIO</p>
-        <div class="stats-grid vocab-stats">
-          <div class="stat"><span id="activeCount">0</span><small>PALABRAS ACTIVAS</small></div>
-          <div class="stat"><span id="passedCount">0</span><small>PASADAS</small></div>
+        <div class="stats-grid vocab-stats" style="grid-template-columns:repeat(auto-fit,minmax(min(135px,100%),1fr))">
+          <div class="stat"><span id="activeCount">0</span><small>APROBADAS</small></div>
+          <div class="stat"><span id="passedCount">0</span><small>OMITIDAS</small></div>
           <div class="stat"><span id="attemptedCount">0</span><small>INTENTADAS</small></div>
+          <div class="stat"><span id="practiceCount">0</span><small>POR PRACTICAR</small></div>
+          <div class="stat"><span id="accuracyCount">—</span><small>EFECTIVIDAD</small></div>
+          <div class="stat"><span id="doneCount" style="font-size:1.35rem">0 de 30</span><small>PROGRESO</small></div>
         </div>
-        <p class="fineprint">Una palabra cuenta como activa cuando el sistema reconoce la palabra objetivo dentro de una oración con varias palabras.</p>
+        <p class="fineprint">La efectividad es el porcentaje de palabras aprobadas entre las intentadas. Cuenta el último intento evaluado de cada palabra. Las omitidas solo suman al progreso. Usa Siguiente para avanzar sin cambiar tu resultado.</p>
+        <p class="fineprint">Para aprobar, usa la palabra exacta en una oración de al menos tres palabras. El sistema detecta repeticiones y algunos errores frecuentes. No verifica todos los usos ni toda la gramática.</p>
       </section>
     </section>
 
@@ -158,6 +162,6 @@
     </footer>
   </main>
 
-  <script src="app.js?v=retry-3"></script>
+  <script src="app.js?v=usage-4"></script>
 </body>
 </html>
