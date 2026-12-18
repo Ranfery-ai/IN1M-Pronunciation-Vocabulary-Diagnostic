@@ -75,7 +75,7 @@ const advanced = [
 ].map(([word,ipa,prompt])=>({word,ipa,prompt}));
 const label = document.createElement('label');
 label.style.cssText = 'display:flex;align-items:center;justify-content:center;gap:12px;margin:0 0 18px;font-weight:700;flex-wrap:wrap';
-label.textContent = 'Nivel de vocabulario';
+label.textContent = 'Nivel de ambos laboratorios';
 const level = document.createElement('select');
 level.id = 'vocabLevel';
 level.style.cssText = 'font:inherit;padding:10px 14px;border-radius:12px;border:1px solid #94a3b8;background:white;color:#111827;width:auto';
@@ -84,7 +84,7 @@ level.add(new Option('Intermediate 1','intermediate'));
 level.add(new Option('Intermediate 2','intermediate2'));
 level.add(new Option('Advanced · Challenge','advanced'));
 label.append(level);
-el('vocabPanel').prepend(label);
+el('vocabPanel').before(label);
 let custom = JSON.stringify(words) !== JSON.stringify(DEFAULT_WORDS);
 if (custom) level.add(new Option('CSV','csv'));
 const preferred = localStorage.getItem('in1m_level');
@@ -98,11 +98,20 @@ function loadLevel() {
   vocabResults = JSON.parse(localStorage.getItem(prefix()+'results') || '{}');
   localStorage.setItem('in1m_level',level.value);
 }
-loadLevel();
-level.addEventListener('change',()=>{loadLevel(); renderVocab();});
-
-let pronResults = JSON.parse(localStorage.getItem("in1m_v3_pron_results") || "{}");
-let pronBlockIndex = Number(localStorage.getItem("in1m_v3_pron_block") || 0);
+let pronResults, pronBlockIndex;
+function loadPronLevel(){
+  const size=el('blockSizeSelect');
+  const options=[10,20,30,50].filter(n=>n<=vocabWords.length);
+  if(!options.length) options.push(vocabWords.length);
+  size.replaceChildren(...options.map(n=>new Option(n+' palabras',String(n))));
+  const stored=localStorage.getItem(prefix()+'pron_size');
+  size.value=options.includes(Number(stored))?stored:String(options.at(-1));
+  pronResults=JSON.parse(localStorage.getItem(prefix()+'pron_results')||'{}');
+  pronBlockIndex=Number(localStorage.getItem(prefix()+'pron_block')||0);
+}
+function switchLevel(){loadLevel();loadPronLevel();renderVocab();renderPronBlock()}
+loadLevel();loadPronLevel();
+level.addEventListener('change',switchLevel);
 
 
 
@@ -111,8 +120,9 @@ function saveAll() {
   localStorage.setItem("in1m_v3_words", JSON.stringify(words));
   localStorage.setItem(prefix()+'index', String(vocabIndex));
   localStorage.setItem(prefix()+'results', JSON.stringify(vocabResults));
-  localStorage.setItem("in1m_v3_pron_results", JSON.stringify(pronResults));
-  localStorage.setItem("in1m_v3_pron_block", String(pronBlockIndex));
+  localStorage.setItem(prefix()+'pron_results', JSON.stringify(pronResults));
+  localStorage.setItem(prefix()+'pron_size',String(blockSize()));
+  localStorage.setItem(prefix()+'pron_block', String(pronBlockIndex));
 }
 
 function loadWords() {
@@ -199,7 +209,7 @@ el('vocabProgressBar').parentElement.after(goal);
 const goNext=document.createElement('button');
 goNext.type='button';goNext.className='primary';goNext.hidden=true;goal.after(goNext);
 const ladder=['basic','intermediate','intermediate2','advanced'];
-goNext.onclick=()=>{level.value=ladder[ladder.indexOf(level.value)+1];loadLevel();renderVocab()};
+goNext.onclick=()=>{level.value=ladder[ladder.indexOf(level.value)+1];switchLevel()};
 function assessChallenge(ok){
   const r=vocabResult(), last=r.attempts.at(-1);
   if(busy || !last?.pending || level.value!=='advanced')return;
@@ -483,13 +493,13 @@ function blockSize() {
 }
 
 function totalBlocks() {
-  return Math.max(1, Math.ceil(words.length / blockSize()));
+  return Math.max(1, Math.ceil(vocabWords.length / blockSize()));
 }
 
 function currentBlockWords() {
   const size = blockSize();
   const start = pronBlockIndex * size;
-  return words.slice(start, start + size).map((x, j) => ({
+  return vocabWords.slice(start, start + size).map((x, j) => ({
     ...x,
     globalIndex:start + j
   }));
@@ -499,8 +509,8 @@ function renderPronBlock() {
   clearRetry();
   if (pronBlockIndex >= totalBlocks()) pronBlockIndex = totalBlocks() - 1;
   const block = currentBlockWords();
-
-  el("pronBlockLabel").textContent = `Bloque ${pronBlockIndex + 1} de ${totalBlocks()}`;
+  setPronStatus('neutral','Listo.', 'Lee las '+block.length+' palabras en orden.');
+  el("pronBlockLabel").textContent = `Bloque ${pronBlockIndex + 1} de ${totalBlocks()} · ${block.length} palabras`;
   el("pronWordGrid").innerHTML = block.map((w, i) =>
     `<div class="word-chip"><span class="rank">${w.globalIndex + 1}</span>${escapeHtml(w.word)}</div>`
   ).join("");
@@ -565,7 +575,7 @@ function renderPronResults(result) {
   const missed = rows.filter(x => !x.pass);
   el("reviewOnlyBox").classList.toggle("hidden", missed.length === 0);
   el("reviewWordList").innerHTML = missed.map(r => {
-    const item = words.find(w => w.word.toLowerCase() === String(r.expected).toLowerCase());
+    const item = vocabWords.find(w => w.word.toLowerCase() === String(r.expected).toLowerCase());
     const ipa = item?.ipa ? ` /${item.ipa}/` : "";
     return `<div class="review-word">
       <span><strong>${escapeHtml(r.expected)}</strong>${escapeHtml(ipa)}</span>
@@ -624,6 +634,8 @@ el("csvInput").addEventListener("change", async e => {
     custom = true;
     level.value = 'csv';
     vocabWords = words;
+    localStorage.removeItem(prefix()+'pron_size');
+    loadPronLevel();
     localStorage.setItem('in1m_level','csv');
     vocabIndex = 0;
     pronBlockIndex = 0;
@@ -656,7 +668,7 @@ el("exportBtn").addEventListener("click", () => {
     const [size, blockIndex] = key.split(":").map(Number);
     const start = blockIndex * size;
     (result.results || []).forEach((item, offset) => {
-      const word = words[start + offset] || {};
+      const word = vocabWords[start + offset] || {};
       rows.push([
         "pronunciation", blockIndex + 1, start + offset + 1,
         item.expected || word.word || "", word.ipa || "", "", "", "",
@@ -678,6 +690,8 @@ el("exportBtn").addEventListener("click", () => {
 el("resetBtn").addEventListener("click", () => {
   if (!confirm("¿Borrar todos los resultados guardados en este dispositivo?")) return;
   for (const key of ['in1m_basic_', 'in1m_intermediate_', 'in1m_intermediate2_', 'in1m_advanced_', 'in1m_v3_vocab_']) {
+    localStorage.removeItem(key+'pron_results');
+    localStorage.removeItem(key+'pron_block');
     localStorage.removeItem(key+'index');
     localStorage.removeItem(key+'results');
   }
