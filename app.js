@@ -33,6 +33,46 @@ const intermediate = [
   ['shortage','ˈʃɔrtɪdʒ'],['withdraw','wɪðˈdrɔ'],['reliable','rɪˈlaɪəbəl'],['outcome','ˈaʊtkʌm'],
   ['misleading','ˌmɪsˈlidɪŋ'],['drawback','ˈdrɔbæk'],['underestimate','ˌʌndɚˈɛstəmeɪt'],['nevertheless','ˌnɛvɚðəˈlɛs']
 ].map(([word,ipa]) => ({word,ipa}));
+const intermediate2 = [
+ ['acknowledge','əkˈnɑlɪdʒ'],['overcome','ˌoʊvɚˈkʌm'],['withstand','wɪðˈstænd'],['reconsider','ˌriːkənˈsɪdɚ'],['postpone','poʊstˈpoʊn'],
+ ['regardless','rɪˈɡɑrdləs'],['whereas','wɛrˈæz'],['meanwhile','ˌmiːnˈwaɪl'],['eventually','ɪˈvɛntʃuəli'],['initially','ɪˈnɪʃəli'],
+ ['assume','əˈsuːm'],['hesitate','ˈhɛzɪteɪt'],['persuade','pɚˈsweɪd'],['deserve','dɪˈzɝv'],['maintain','meɪnˈteɪn'],
+ ['approach','əˈproʊtʃ'],['concern','kənˈsɝn'],['deadline','ˈdɛdlaɪn'],['evidence','ˈɛvɪdəns'],['priority','praɪˈɔrəti'],
+ ['accurate','ˈækjərət'],['aware','əˈwɛr'],['capable','ˈkeɪpəbəl'],['reasonable','ˈriːzənəbəl'],['unexpected','ˌʌnɪkˈspɛktɪd'],
+ ['prevent','prɪˈvɛnt'],['require','rɪˈkwaɪr'],['succeed','səkˈsiːd'],['threaten','ˈθrɛtən'],['willing','ˈwɪlɪŋ']
+].map(([word,ipa])=>({word,ipa}));
+const advanced = [
+ ['undermine','ˌʌndɚˈmaɪn','Describe a small decision that could weaken trust in a team. Explain why.'],
+ ['compelling','kəmˈpɛlɪŋ','Pitch a four-day workweek to your boss. Give one reason that might change their mind.'],
+ ['inadvertently','ˌɪnədˈvɝtəntli','You spoiled a surprise by accident. Explain what you did and how you made up for it.'],
+ ['feasible','ˈfiːzəbəl','Your team has a week to launch a product. Say what you can deliver and what must wait.'],
+ ['mitigate','ˈmɪtəɡeɪt','A heat wave is coming. Propose a low-cost action and say whose risk it reduces.'],
+ ['ambiguous','æmˈbɪɡjuəs','A manager says “Finish it soon.” Give two possible interpretations of that deadline.'],
+ ['scrutinize','ˈskruːtənaɪz','A used car looks too cheap. Tell a friend what to examine closely and why.'],
+ ['reluctance','rɪˈlʌktəns','Explain a colleague’s hesitation about speaking in public and suggest one way to help.'],
+ ['inevitable','ɪnˈɛvətəbəl','Describe a change you think cannot be avoided and how you would prepare for it.'],
+ ['justify','ˈdʒʌstəfaɪ','Defend buying a more expensive tool. Explain what it saves over time.'],
+ ['prioritize','praɪˈɔrətaɪz','Two customers need help at once. Explain who comes first and why.'],
+ ['discrepancy','dɪˈskrɛpənsi','Your receipt shows $80 but your bank shows $95. Explain the problem and request a solution.'],
+ ['convey','kənˈveɪ','A friend’s text sounded angry. Explain the intended tone and how to express it more clearly.'],
+ ['plausible','ˈplɔzəbəl','Suggest a believable reason for a sudden drop in sales and say how to test it.'],
+ ['detrimental','ˌdɛtrəˈmɛntəl','Describe a study habit that hurts learning and recommend a replacement.'],
+ ['sustainable','səˈsteɪnəbəl','Propose an exercise routine for a busy parent and explain why it could last.'],
+ ['outweigh','ˌaʊtˈweɪ','Compare one benefit and one cost of moving abroad. Say which matters more.'],
+ ['unprecedented','ʌnˈprɛsɪdɛntɪd','Your shop broke every sales record. Describe the scale of demand and how staff responded.'],
+ ['allocate','ˈæləkeɪt','Split a $1,000 budget between training and equipment. Defend your split.'],
+ ['contradict','ˌkɑntrəˈdɪkt','A sign says open but the door is locked. Explain the conflicting signals and what you would check.'],
+ ['resilient','rɪˈzɪliənt','Describe a business that survived a crisis and the change that helped it recover.'],
+ ['tentative','ˈtɛntətɪv','Suggest a meeting date and explain what still needs confirmation.'],
+ ['subtle','ˈsʌtəl','Describe a tiny change in someone’s voice and what it suggested to you.'],
+ ['concede','kənˈsiːd','Accept one point against remote work while defending your overall position.'],
+ ['reinforce','ˌriːɪnˈfɔrs','A student learned a new phrase. Suggest an activity for tomorrow and explain its purpose.'],
+ ['arbitrary','ˈɑrbəˌtrɛri','Challenge a rule that seems to have no clear basis. Suggest a fairer standard.'],
+ ['overwhelming','ˌoʊvɚˈwɛlmɪŋ','Describe your first day in a new city and what helped you cope.'],
+ ['implications','ˌɪmpləˈkeɪʃənz','Your city may ban cars downtown. Predict one effect on shops and one on residents.'],
+ ['counterproductive','ˌkaʊntɚprəˈdʌktɪv','Explain how adding more meetings could slow a team down. Offer an alternative.'],
+ ['reconcile','ˈrɛkənsaɪl','Your team wants lower prices and higher wages. Propose a way to balance both goals.']
+].map(([word,ipa,prompt])=>({word,ipa,prompt}));
 const label = document.createElement('label');
 label.style.cssText = 'display:flex;align-items:center;justify-content:center;gap:12px;margin:0 0 18px;font-weight:700;flex-wrap:wrap';
 label.textContent = 'Nivel de vocabulario';
@@ -40,7 +80,9 @@ const level = document.createElement('select');
 level.id = 'vocabLevel';
 level.style.cssText = 'font:inherit;padding:10px 14px;border-radius:12px;border:1px solid #94a3b8;background:white;color:#111827;width:auto';
 level.add(new Option('Basic','basic'));
-level.add(new Option('Intermediate','intermediate'));
+level.add(new Option('Intermediate 1','intermediate'));
+level.add(new Option('Intermediate 2','intermediate2'));
+level.add(new Option('Advanced · Challenge','advanced'));
 label.append(level);
 el('vocabPanel').prepend(label);
 let custom = JSON.stringify(words) !== JSON.stringify(DEFAULT_WORDS);
@@ -50,7 +92,7 @@ level.value = Array.from(level.options).some(o=>o.value===preferred) ? preferred
 const prefix = () => level.value === 'csv' ? 'in1m_v3_vocab_' : 'in1m_' + level.value + '_';
 let vocabWords, vocabIndex, vocabResults;
 function loadLevel() {
-  vocabWords = level.value === 'intermediate' ? intermediate : level.value === 'csv' ? words : basic;
+  vocabWords = level.value==='advanced'?advanced:level.value==='intermediate2'?intermediate2:level.value === 'intermediate' ? intermediate : level.value === 'csv' ? words : basic;
   vocabIndex = Number(localStorage.getItem(prefix()+'index') || 0);
   if (!Number.isInteger(vocabIndex) || vocabIndex < 0 || vocabIndex >= vocabWords.length) vocabIndex = 0;
   vocabResults = JSON.parse(localStorage.getItem(prefix()+'results') || '{}');
@@ -143,8 +185,41 @@ function checkUsage(word,result){
   const match=checks.find(([w,re])=>w===target && re.test(phrase));
   return match ? match[2] : '';
 }
+const mission=document.createElement('div');
+mission.style.cssText='max-width:650px;margin:12px auto;padding:14px;border-radius:14px;background:#e0f2fe;color:#0c4a6e;line-height:1.5;font-size:1.08rem';
+el('vocabIpa').after(mission);
+const review=document.createElement('div');
+review.innerHTML='<p>Autoevaluación · ¿Usaste la palabra con sentido y respondiste las dos partes del reto?</p><button type="button" class="primary">Sí, completé el reto</button> <button type="button">Necesito practicar</button>';
+review.hidden=true;
+el('vocabStatusBox').after(review);
+const goal=document.createElement('div');
+goal.style.cssText='margin-top:14px;line-height:1.5;font-weight:650';
+goal.setAttribute('aria-live','polite');
+el('vocabProgressBar').parentElement.after(goal);
+const goNext=document.createElement('button');
+goNext.type='button';goNext.className='primary';goNext.hidden=true;goal.after(goNext);
+const ladder=['basic','intermediate','intermediate2','advanced'];
+goNext.onclick=()=>{level.value=ladder[ladder.indexOf(level.value)+1];loadLevel();renderVocab()};
+function assessChallenge(ok){
+  const r=vocabResult(), last=r.attempts.at(-1);
+  if(busy || !last?.pending || level.value!=='advanced')return;
+  last.pending=false;last.pass=ok;last.selfAssessment=ok;
+  if(!ok)last.feedback='Inténtalo otra vez. Responde ambas partes del reto.';
+  r.status=ok?'active':'practice';renderVocab();
+}
+review.querySelectorAll('button').forEach((btn,i)=>btn.onclick=()=>assessChallenge(i===0));
+function showGoal(active,done){
+  const n=vocabWords.length, target=Math.ceil(n*0.9), idx=ladder.indexOf(level.value);
+  const complete=done===n, won=complete && active>=target;
+  const advice=!complete?'Faltan '+(n-done)+' por evaluar u omitir.':won?(idx===3?'¡Reto avanzado superado!':idx<0?'¡Meta alcanzada!':'¡Nivel superado! Te recomendamos avanzar.'):active/n>=0.7?'Practica las omitidas y las que te faltan aprobar.':'Refuerza este nivel antes de avanzar.';
+  goal.textContent='Meta del 90% · '+active+' de '+n+' aprobadas · Necesitas '+target+'. '+advice;
+  goNext.hidden=!(won && idx>=0 && idx<3);
+  if(!goNext.hidden) goNext.textContent='Continuar a '+level.options[idx+1].text;
+}
 function showAttempt(last){
+  review.hidden=!last.pending;
   const heard='Whisper escuchó: “'+(last.transcript||'—')+'”';
+  if(last.pending){setVocabStatus('warn','PALABRA DETECTADA · REVISA TU RESPUESTA',heard);return;}
   if(last.pass) setVocabStatus('good','✓ PALABRA APROBADA',heard);
   else setVocabStatus('warn','POR PRACTICAR',(last.feedback||'Vuelve a intentarlo.')+' '+heard);
 }
@@ -153,7 +228,12 @@ function renderVocab() {
   const item = vocabWords[vocabIndex];
   const r = vocabResult();
 
-  el("vocabWord").textContent = item.word;
+  review.hidden=true;
+  mission.hidden=!item.prompt;
+  mission.textContent=item.prompt?'Challenge · 25 s · Mínimo 8 palabras. '+item.prompt:'';
+  el('sentenceBtn').textContent=item.prompt?'RESPONDER AL RETO · 25 s':level.value==='intermediate2'?'USAR EN UNA ORACIÓN · 12 s':'USAR EN UNA ORACIÓN · 7 s';
+  el('vocabWord').style.fontSize=item.prompt||level.value==='intermediate2'?'clamp(1.45rem, 6.8vw, 4rem)':'';
+  el('vocabWord').textContent = item.word;
   el("vocabIpa").textContent = item.ipa ? `/${item.ipa}/` : "";
   el("vocabIpa").classList.add("hidden");
 
@@ -322,22 +402,24 @@ async function scoreSentence(saved) {
   const r = vocabResult();
 
   try {
-    blob=blob||await capture(7,'Usa “'+item.word+'” en una oración.',setVocabStatus);
+    blob=blob||await capture(item.prompt?25:level.value==='intermediate2'?12:7,'Usa “'+item.word+'” en una oración.',setVocabStatus);
 
     setVocabStatus("warn", "ANALIZANDO…", "Whisper está revisando tu oración.");
     const result = await evaluateSentence(item.word, blob);
 
-    const feedback=checkUsage(item.word,result);
+    let feedback=checkUsage(item.word,result);
+    if(item.prompt && !feedback && result.word_count<8) feedback='Usa al menos ocho palabras para desarrollar tu respuesta.';
+    const pending=Boolean(item.prompt && !feedback);
     r.attempts.push({
       feedback,
       timestamp:new Date().toISOString(),
       transcript:result.transcript || "",
-      pass:!feedback,
+      pending, pass:!feedback && !pending,
       word_found:Boolean(result.word_found),
       word_count:Number(result.word_count || 0)
     });
 
-    r.status=feedback?'practice':'active';
+    r.status=pending?'pending':feedback?'practice':'active';
     showAttempt(r.attempts[r.attempts.length-1]);
     updateVocabSummary();
     saveAll();
@@ -365,9 +447,10 @@ function updateVocabSummary() {
     const r=vocabResults[vocabKey(i)];
     if(r?.status==='active') active++;
     else if(r?.status==='passed') skipped++;
-    else if(r?.attempts?.length) practice++;
+    else if(r?.status!=='pending' && r?.attempts?.length) practice++;
   });
   const attempted=active+practice, done=attempted+skipped;
+  showGoal(active,done);
   el('activeCount').textContent=active;
   el('passedCount').textContent=skipped;
   el('attemptedCount').textContent=attempted;
@@ -564,7 +647,7 @@ el("exportBtn").addEventListener("click", () => {
     const r = vocabResults[`${i}:${w.word}`] || {attempts:[],status:""};
     const last = r.attempts?.length ? r.attempts[r.attempts.length - 1] : null;
     rows.push([
-      "vocabulary", "", i + 1, w.word, w.ipa || "", r.status==='active'?'approved':r.status==='passed'?'skipped':r.attempts.length?'practice':'',
+      "vocabulary", level.value, i + 1, w.word, w.ipa || "", r.status==='pending'?'pending':r.status==='active'?'approved':r.status==='passed'?'skipped':r.attempts.length?'practice':'',
       r.attempts?.length || 0, last?.transcript || "", "", "", "", ""
     ]);
   });
@@ -594,7 +677,7 @@ el("exportBtn").addEventListener("click", () => {
 
 el("resetBtn").addEventListener("click", () => {
   if (!confirm("¿Borrar todos los resultados guardados en este dispositivo?")) return;
-  for (const key of ['in1m_basic_', 'in1m_intermediate_', 'in1m_v3_vocab_']) {
+  for (const key of ['in1m_basic_', 'in1m_intermediate_', 'in1m_intermediate2_', 'in1m_advanced_', 'in1m_v3_vocab_']) {
     localStorage.removeItem(key+'index');
     localStorage.removeItem(key+'results');
   }
