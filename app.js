@@ -120,6 +120,34 @@ function vocabResult(i = vocabIndex) {
   return vocabResults[key];
 }
 
+function checkUsage(word,result){
+  const phrase=String(result.transcript||'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
+  const target=word.toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
+  if (!target || !(' '+phrase+' ').includes(' '+target+' ')) return 'No se escuchó la palabra exacta. Intenta usar “'+word+'”.';
+  if (!result.pass) return 'Usa la palabra en una oración de al menos tres palabras.';
+  if (phrase.split(' ').every(t=>t===target)) return 'Dale contexto a la palabra en vez de repetirla.';
+  if (['the word is ','my word is ','the word ','i said ','please repeat ','how do you spell ','how do you pronounce '].some(p=>phrase===p+target) || phrase==='what does '+target+' mean') return 'Usa la palabra para expresar una idea propia.';
+  const checks = [
+    ['borrow',/\bborrow (me|him|her|us|them) (a|an|some|your|the|my)\b/,'¿Quién recibe el objeto? “Can you lend me a pen?” o “Can I borrow your pen?”'],
+    ['lend',/\blend (a|an|your|some|the) [a-z]+ from (you|me|him|her|them)\b/,'Si recibes algo prestado, usa borrow. Prueba “Can you lend me your pen?”'],
+    ['despite',/\bdespite of\b/,'Después de despite se omite of. Ejemplo “We went out despite the rain.”'],
+    ['avoid',/\bavoid to (go|eat|do|pay|drive|talk|use|see|make|buy|work|be)\b/,'Después de avoid, usa el verbo con -ing. Ejemplo “I avoid driving at night.”'],
+    ['worth',/\bworth to (go|see|watch|buy|do|visit|read|try|pay)\b/,'Prueba worth + verbo con -ing. Ejemplo “It’s worth watching.”'],
+    ['afford',/\bafford (buy|go|pay|hire)\b/,'Antes del siguiente verbo usa to. Ejemplo “I can afford to travel.”'],
+    ['explain',/\bexplain (me|him|her|us|them) (the|this|that|a|how|why)\b/,'Prueba “Can you explain this to me?”'],
+    ['wait',/\bwait (me|us|him|them)$/,'Para esperar a alguien usa for. Ejemplo “Please wait for me.”'],
+    ['enough',/\benough (tall|old|fast|strong|big|smart) (to|for)\b/,'Coloca enough después del adjetivo. Ejemplo “I’m old enough to drive.”'],
+    ['hungry',/^(i have|she has|he has|we have|they have) hungry$/,'Para expresar hambre usa be. Ejemplo “I am hungry.”'],
+    ['mistake',/\b(do|did|does|doing) a mistake$/,'La expresión habitual es make a mistake. Ejemplo “I made a mistake.”']
+  ];
+  const match=checks.find(([w,re])=>w===target && re.test(phrase));
+  return match ? match[2] : '';
+}
+function showAttempt(last){
+  const heard='Whisper escuchó: “'+(last.transcript||'—')+'”';
+  if(last.pass) setVocabStatus('good','✓ PALABRA APROBADA',heard);
+  else setVocabStatus('warn','POR PRACTICAR',(last.feedback||'Vuelve a intentarlo.')+' '+heard);
+}
 function renderVocab() {
   clearRetry();
   const item = vocabWords[vocabIndex];
@@ -132,14 +160,10 @@ function renderVocab() {
   el("vocabProgressText").textContent = `Palabra ${vocabIndex + 1} de ${vocabWords.length}`;
   el("vocabProgressBar").style.width = `${((vocabIndex + 1) / vocabWords.length) * 100}%`;
 
-  if (r.status === "active" && r.attempts.length) {
-    const last = r.attempts[r.attempts.length - 1];
-    setVocabStatus("good", "✓ PALABRA ACTIVA", `Whisper escuchó: “${last.transcript}”`);
-  } else if (r.status === "passed") {
-    setVocabStatus("warn", "PASADA", "Esta palabra queda en tu lista de práctica.");
-  } else if (r.attempts.length) {
-    const last = r.attempts[r.attempts.length - 1];
-    setVocabStatus("bad", "AÚN NO DEMOSTRADA", `Whisper escuchó: “${last.transcript || "—"}”. Puedes reintentar o pasar.`);
+  if (r.status === 'passed') {
+    setVocabStatus('warn','OMITIDA','Puedes volver a intentar esta palabra.');
+  } else if(r.attempts.length){
+    showAttempt(r.attempts[r.attempts.length-1]);
   } else {
     setVocabStatus("neutral", "Listo.", "Di una oración real que incluya la palabra.");
   }
@@ -303,25 +327,18 @@ async function scoreSentence(saved) {
     setVocabStatus("warn", "ANALIZANDO…", "Whisper está revisando tu oración.");
     const result = await evaluateSentence(item.word, blob);
 
+    const feedback=checkUsage(item.word,result);
     r.attempts.push({
+      feedback,
       timestamp:new Date().toISOString(),
       transcript:result.transcript || "",
-      pass:Boolean(result.pass),
+      pass:!feedback,
       word_found:Boolean(result.word_found),
       word_count:Number(result.word_count || 0)
     });
 
-    if (result.pass) {
-      r.status = "active";
-      setVocabStatus("good", "✓ PALABRA ACTIVA", `Whisper escuchó: “${result.transcript}”`);
-    } else {
-      r.status = "";
-      const why = result.word_found
-        ? "La palabra apareció, pero la respuesta fue demasiado corta para contar como oración."
-        : `No se detectó “${item.word}” dentro de una oración.`;
-      setVocabStatus("bad", "AÚN NO DEMOSTRADA", `${why} Whisper escuchó: “${result.transcript || "—"}”`);
-    }
-
+    r.status=feedback?'practice':'active';
+    showAttempt(r.attempts[r.attempts.length-1]);
     updateVocabSummary();
     saveAll();
 
@@ -333,7 +350,7 @@ async function scoreSentence(saved) {
 
 function passVocab() {
   const r = vocabResult();
-  r.status = "passed";
+  if(r.status!=='active') r.status='passed';
   saveAll();
   renderVocab();
   if (vocabIndex < vocabWords.length - 1) {
@@ -343,17 +360,24 @@ function passVocab() {
 }
 
 function updateVocabSummary() {
-  let active = 0, passed = 0, attempted = 0;
-  Object.values(vocabResults).forEach(r => {
-    if (r.status === "active") active++;
-    if (r.status === "passed") passed++;
-    if (r.attempts?.length) attempted++;
+  let active=0, skipped=0, practice=0;
+  vocabWords.forEach((word,i)=>{
+    const r=vocabResults[vocabKey(i)];
+    if(r?.status==='active') active++;
+    else if(r?.status==='passed') skipped++;
+    else if(r?.attempts?.length) practice++;
   });
-
-  el("activeCount").textContent = active;
-  el("passedCount").textContent = passed;
-  el("attemptedCount").textContent = attempted;
-  el("vocabScoreText").textContent = `Activas: ${active}`;
+  const attempted=active+practice, done=attempted+skipped;
+  el('activeCount').textContent=active;
+  el('passedCount').textContent=skipped;
+  el('attemptedCount').textContent=attempted;
+  el('vocabScoreText').textContent='Aprobadas: '+active;
+  el('vocabProgressBar').style.width=(100*done/vocabWords.length)+'%';
+  if(el('practiceCount')){
+    el('practiceCount').textContent=practice;
+    el('accuracyCount').textContent=attempted?Math.round(100*active/attempted)+'%':'—';
+    el('doneCount').textContent=done+' de '+vocabWords.length;
+  }
 }
 
 el("sentenceBtn").addEventListener("click", doSentenceAttempt);
@@ -540,7 +564,7 @@ el("exportBtn").addEventListener("click", () => {
     const r = vocabResults[`${i}:${w.word}`] || {attempts:[],status:""};
     const last = r.attempts?.length ? r.attempts[r.attempts.length - 1] : null;
     rows.push([
-      "vocabulary", "", i + 1, w.word, w.ipa || "", r.status || "",
+      "vocabulary", "", i + 1, w.word, w.ipa || "", r.status==='active'?'approved':r.status==='passed'?'skipped':r.attempts.length?'practice':'',
       r.attempts?.length || 0, last?.transcript || "", "", "", "", ""
     ]);
   });
