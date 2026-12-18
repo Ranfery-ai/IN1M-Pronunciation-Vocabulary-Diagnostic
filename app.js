@@ -133,20 +133,79 @@ function loadWords() {
   return DEFAULT_WORDS;
 }
 
-function speakText(text, rate = 0.76) {
-  if (!("speechSynthesis" in window)) return;
-  speechSynthesis.cancel();
-  const u = new SpeechSynthesisUtterance(text);
-  u.lang = "en-US";
-  u.rate = rate;
-  const voices = speechSynthesis.getVoices();
-  const preferred = voices.find(v => /^en-US/i.test(v.lang)) ||
-                    voices.find(v => /^en/i.test(v.lang));
-  if (preferred) u.voice = preferred;
-  speechSynthesis.speak(u);
+const listenControl=el('listenBlockBtn');
+const listenLabel=listenControl.textContent;
+const playbackNote=document.createElement('p');
+playbackNote.setAttribute('role','status');
+playbackNote.style.cssText='text-align:center;font-weight:650;line-height:1.5';
+listenControl.parentElement.after(playbackNote);
+const singleNote=playbackNote.cloneNode(false);
+el('vocabListenBtn').parentElement.after(singleNote);
+let speaking=null;
+function stopSpeech(message=''){
+  const run=speaking;
+  speaking=null;
+  if(run){
+    clearTimeout(run.timer);
+    if(run.chip)run.chip.style.outline='';
+    try{window.speechSynthesis?.cancel()}catch{}
+    run.note.textContent=message;
+  }else{singleNote.textContent='';playbackNote.textContent=''}
+  listenControl.textContent=listenLabel;
 }
+function speakText(text,rate=.76){
+  const block=Array.isArray(text);
+  if(block && speaking?.block){stopSpeech('Reproducción detenida.');return}
+  stopSpeech();
+  const list=block?text:[text];
+  const note=el('pronPanel').classList.contains('hidden')?singleNote:playbackNote;
+  const run=speaking={block,note,timer:null,index:0};
+  if(block)listenControl.textContent='■ DETENER AUDIO';
+  const fail=()=>{if(speaking===run)stopSpeech('No se pudo reproducir la voz en inglés. Verifica que tengas una voz en inglés instalada o prueba otro navegador con síntesis de voz.')};
+  const synth=window.speechSynthesis;
+  if(!synth || !window.SpeechSynthesisUtterance || !list.length)return fail();
+  function next(){
+    if(speaking!==run)return;
+    try{
+      const i=run.index;
+      if(i>=list.length){stopSpeech('Reproducción terminada.');return}
+      const u=run.utterance=new SpeechSynthesisUtterance(list[i]);
+      const voices=synth.getVoices();
+      const voice=voices.find(v=>/^en[-_]US/i.test(v.lang))||voices.find(v=>/^en/i.test(v.lang));
+      if(voice)u.voice=voice;
+      u.lang=voice?.lang||'en-US';u.rate=rate;u.volume=1;
+      note.textContent='Preparando audio… '+list[i];
+      run.timer=setTimeout(fail,6000);
+      u.onstart=()=>{
+        if(speaking!==run)return;
+        note.textContent=(block?(i+1)+' de '+list.length+' · ':'')+list[i];
+        if(block){run.chip=el('pronWordGrid').children[i];if(run.chip)run.chip.style.outline='3px solid #0d9488'}
+      };
+      u.onerror=fail;
+      u.onend=()=>{
+        if(speaking!==run)return;
+        clearTimeout(run.timer);
+        if(run.chip)run.chip.style.outline='';
+        run.index++;
+        run.timer=setTimeout(next,block?420:0);
+      };
+      if(synth.paused)synth.resume();
+      synth.speak(u);
+    }catch{fail()}
+  }
+  function ready(){
+    if(speaking!==run)return;
+    if(synth.getVoices().length || Date.now()>=deadline)next();
+    else run.timer=setTimeout(ready,100);
+  }
+  const deadline=Date.now()+1300;
+  note.textContent='Buscando una voz en inglés…';
+  ready();
+}
+window.addEventListener('pagehide',()=>stopSpeech());
 
 function showMode(mode) {
+  stopSpeech();
   const vocab = mode === "vocab";
   el("vocabPanel").classList.toggle("hidden", !vocab);
   el("pronPanel").classList.toggle("hidden", vocab);
@@ -234,6 +293,7 @@ function showAttempt(last){
   else setVocabStatus('warn','POR PRACTICAR',(last.feedback||'Vuelve a intentarlo.')+' '+heard);
 }
 function renderVocab() {
+  stopSpeech();
   clearRetry();
   const item = vocabWords[vocabIndex];
   const r = vocabResult();
@@ -290,6 +350,7 @@ function micError(e) {
   return ({NotAllowedError:'Permite el micrófono en los ajustes del sitio y del teléfono.',NotFoundError:'No se encontró un micrófono. Conecta uno y vuelve a probar.',NotReadableError:'Cierra otras aplicaciones que estén usando el micrófono.',NotSupportedError:'Este navegador no permite grabar. Prueba Chrome o Safari.'})[e.name] || e.message || 'No se pudo grabar.';
 }
 async function capture(seconds, name, status) {
+  stopSpeech();
   const state=el('micState'), hint=el('micHint'), meter=el('signal'), player=el('clip');
   let stream, context, frame, timer, tick, peak=0, analyser, recorder;
   clearRetry(); player.pause(); el('reviewClip').hidden=true;
@@ -506,6 +567,7 @@ function currentBlockWords() {
 }
 
 function renderPronBlock() {
+  stopSpeech();
   clearRetry();
   if (pronBlockIndex >= totalBlocks()) pronBlockIndex = totalBlocks() - 1;
   const block = currentBlockWords();
@@ -591,7 +653,7 @@ function renderPronResults(result) {
 el("startBatchBtn").addEventListener("click", startBatchRecording);
 el("stopBatchBtn").addEventListener("click", stopBatchRecording);
 el("listenBlockBtn").addEventListener("click", () => {
-  speakText(currentBlockWords().map(x => x.word).join(". "), .65);
+  speakText(currentBlockWords().map(x => x.word), .82);
 });
 el("nextBlockBtn").addEventListener("click", () => {
   if (pronBlockIndex < totalBlocks() - 1) pronBlockIndex++;
