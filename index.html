@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#111827" />
   <title>IN1M — Diagnóstico de Vocabulario y Pronunciación</title>
   <link rel="stylesheet" href="style.css" />
-<style>#vocabPanel [hidden]{display:none!important} #vocabPanel .word{overflow-wrap:anywhere}</style></head>
+<style>#vocabPanel [hidden]{display:none!important} #vocabPanel .word{overflow-wrap:anywhere}.word-chip{overflow-wrap:anywhere;min-width:0}</style></head>
 <body>
   <main class="app-shell">
     <header class="hero">
@@ -142,7 +142,7 @@
     <section class="card tool-card">
       <div>
         <p class="section-label">LISTA DE PALABRAS</p>
-        <p class="fineprint">Puedes cargar un CSV con columnas <strong>word</strong> e <strong>ipa</strong>. La lista se usará en pronunciación y aparecerá como opción CSV en vocabulario. La exportación incluye el nivel seleccionado y los resultados de pronunciación.</p>
+        <p class="fineprint">Puedes cargar un CSV con columnas <strong>word</strong> e <strong>ipa</strong>. Selecciona CSV en el menú de nivel para usar tu lista en ambos laboratorios. La exportación incluye el nivel seleccionado y los resultados de pronunciación.</p>
       </div>
       <div class="tool-row">
         <label class="file-label">
@@ -162,6 +162,6 @@
     </footer>
   </main>
 
-  <script src="app.js?v=challenge-5"></script>
+  <script src="app.js?v=shared-6"></script>
 </body>
 </html>
