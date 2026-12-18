@@ -61,9 +61,7 @@ level.addEventListener('change',()=>{loadLevel(); renderVocab();});
 
 let pronResults = JSON.parse(localStorage.getItem("in1m_v3_pron_results") || "{}");
 let pronBlockIndex = Number(localStorage.getItem("in1m_v3_pron_block") || 0);
-let batchRecorder = null;
-let batchChunks = [];
-let batchStream = null;
+
 
 
 
@@ -155,65 +153,121 @@ function setVocabStatus(kind, title, detail) {
   el("vocabHeardText").textContent = detail;
 }
 
-async function recordFor(ms) {
-  if (!navigator.mediaDevices?.getUserMedia) {
-    throw new Error("Este navegador no puede usar el micrófono.");
+
+const micCard = document.createElement('section');
+micCard.className = 'card';
+micCard.style.marginBottom = '16px';
+micCard.innerHTML = '<div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap"><button id="testMic" type="button">Probar micrófono · 5 s</button><div style="flex:1;min-width:125px"><strong id="micState" role="status">Prueba local sin envío</strong><progress id="signal" aria-label="Nivel de voz" max="100" value="0" style="display:block;width:100%;height:14px;accent-color:#059669"></progress></div></div><p class="fineprint" id="micHint">Habla cuando aparezca GRABANDO. La prueba no se envía ni se califica.</p><div id="reviewClip" hidden><strong id="clipName"></strong><audio id="clip" controls playsinline style="width:100%;display:block;margin-top:8px"></audio></div>';
+el('vocabPanel').before(micCard);
+let stopCapture, clipUrl, busy = false;
+async function exclusive(task) {
+  if (busy) return;
+  busy = true;
+  const buttons = [...document.querySelectorAll('button,select,input')].filter(c=>!c.disabled && c.id!=='themeBtn');
+  buttons.forEach(c=>c.disabled=true);
+  try { await task(); } finally {
+    buttons.forEach(c=>c.disabled=false);
+    el('stopBatchBtn').disabled=true;
+    busy=false;
   }
-
-  const stream = await navigator.mediaDevices.getUserMedia({audio:true});
-  const chunks = [];
-  const options = {};
-
-  if (window.MediaRecorder && MediaRecorder.isTypeSupported("audio/webm;codecs=opus")) {
-    options.mimeType = "audio/webm;codecs=opus";
+}
+function micError(e) {
+  return ({NotAllowedError:'Permite el micrófono en los ajustes del sitio y del teléfono.',NotFoundError:'No se encontró un micrófono. Conecta uno y vuelve a probar.',NotReadableError:'Cierra otras aplicaciones que estén usando el micrófono.',NotSupportedError:'Este navegador no permite grabar. Prueba Chrome o Safari.'})[e.name] || e.message || 'No se pudo grabar.';
+}
+async function capture(seconds, name, status) {
+  const state=el('micState'), hint=el('micHint'), meter=el('signal'), player=el('clip');
+  let stream, context, frame, timer, tick, peak=0, analyser, recorder;
+  player.pause(); el('reviewClip').hidden=true;
+  state.textContent='Preparando micrófono…';
+  hint.textContent='Acepta el permiso si se solicita. Espera para hablar.';
+  if(status) status('warn', state.textContent, hint.textContent);
+  try {
+    if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) throw new DOMException('Grabación no disponible','NotSupportedError');
+    try { context=new (window.AudioContext || window.webkitAudioContext)(); context.resume().catch(()=>{}); } catch {}
+    stream=await navigator.mediaDevices.getUserMedia({audio:true});
+    try {
+      analyser=context.createAnalyser(); analyser.fftSize=1024;
+      context.createMediaStreamSource(stream).connect(analyser);
+      const data=new Uint8Array(analyser.fftSize);
+      function draw(){
+        analyser.getByteTimeDomainData(data);
+        let sum=0; for(const n of data) sum+=(n-128)**2;
+        const strength=Math.sqrt(sum/data.length);
+        peak=Math.max(peak,strength); meter.value=Math.min(100,strength*6);
+        frame=requestAnimationFrame(draw);
+      }
+      draw();
+    } catch { analyser=null; }
+    const type=['audio/webm;codecs=opus','audio/mp4','audio/ogg;codecs=opus'].find(t=>MediaRecorder.isTypeSupported?.(t));
+    recorder=new MediaRecorder(stream,type?{mimeType:type}:{});
+    const chunks=[];
+    await new Promise((resolve,reject)=>{
+      recorder.ondataavailable=e=>{if(e.data?.size) chunks.push(e.data)};
+      recorder.onerror=()=>reject(new Error('Se interrumpió la grabación. Vuelve a probar.'));
+      recorder.onstop=resolve;
+      stream.getAudioTracks()[0].onended=()=>reject(new Error('Se desconectó el micrófono.'));
+      recorder.onstart=()=>{
+        const start=performance.now();
+        stopCapture=()=>{if(recorder.state==='recording') recorder.stop()};
+        const update=()=>{
+          const elapsed=Math.floor((performance.now()-start)/1000);
+          state.textContent='● GRABANDO · '+(seconds?Math.max(0,seconds-elapsed):elapsed)+' s';
+          hint.textContent=seconds?'Habla ahora. '+name:'Lee en orden y pulsa Detener y analizar.';
+          if(status) status('warn',state.textContent,hint.textContent);
+        };
+        update(); tick=setInterval(update,250);
+        if(seconds) timer=setTimeout(stopCapture,seconds*1000);
+        else el('stopBatchBtn').disabled=false;
+      };
+      recorder.start(1000);
+    });
+    if (!chunks.length) throw new Error('El micrófono no produjo audio. Vuelve a probar.');
+    const blob=new Blob(chunks,{type:recorder.mimeType||chunks[0].type});
+    if(clipUrl) URL.revokeObjectURL(clipUrl);
+    player.src=clipUrl=URL.createObjectURL(blob);
+    el('clipName').textContent='Escucha tu grabación · '+name;
+    el('reviewClip').hidden=false;
+    state.textContent='Grabación terminada';
+    hint.textContent=analyser && peak<1?'Señal muy baja. Escucha el audio y revisa el micrófono.':'Pulsa reproducir para verificar que se escucha tu voz.';
+    return blob;
+  } catch(e) {
+    state.textContent='Problema de micrófono'; hint.textContent=micError(e);
+    throw new Error(hint.textContent);
+  } finally {
+    clearTimeout(timer); clearInterval(tick); cancelAnimationFrame(frame); meter.value=0;
+    stopCapture=null; el('stopBatchBtn').disabled=true;
+    stream?.getTracks().forEach(t=>t.stop()); context?.close().catch(()=>{});
   }
-
-  const recorder = new MediaRecorder(stream, options);
-
-  return new Promise((resolve, reject) => {
-    recorder.ondataavailable = e => { if (e.data?.size) chunks.push(e.data); };
-    recorder.onerror = () => {
-      stream.getTracks().forEach(t => t.stop());
-      reject(new Error("No se pudo grabar el audio."));
-    };
-    recorder.onstop = () => {
-      stream.getTracks().forEach(t => t.stop());
-      resolve(new Blob(chunks, {type: recorder.mimeType || "audio/webm"}));
-    };
-    recorder.start();
-    setTimeout(() => {
-      if (recorder.state === "recording") recorder.stop();
-    }, ms);
-  });
 }
-
-async function evaluateSentence(word, blob) {
-  const form = new FormData();
-  form.append("audio", blob, "sentence.webm");
-  form.append("target_word", word);
-
-  const response = await fetch(`${BACKEND_URL}/evaluate-sentence`, {
-    method:"POST",
-    body:form
-  });
-
-  if (!response.ok) throw new Error(await response.text() || `Error ${response.status}`);
-  return response.json();
+el('testMic').onclick=()=>exclusive(async()=>{try{await capture(5,'Prueba local');}catch{}});
+function audioName(base,blob){return base+(blob.type.includes('mp4')?'.m4a':blob.type.includes('ogg')?'.ogg':'.webm')}
+async function analyze(path,form){
+  const controller=new AbortController();
+  const timeout=setTimeout(()=>controller.abort(),60000);
+  try {
+    const response=await fetch(BACKEND_URL+path,{method:'POST',body:form,signal:controller.signal});
+    if(!response.ok) throw new Error('El servidor respondió HTTP '+response.status+'.');
+    const data=await response.json();
+    if(path==='/evaluate-batch'?!Array.isArray(data?.results):typeof data?.pass!=='boolean') throw new Error('Respuesta de evaluación incompleta.');
+    return data;
+  } catch(e){
+    const reason=e.name==='AbortError'?'El servidor tardó más de 60 segundos.':e.name==='TypeError'?'Revisa tu conexión o inténtalo más tarde.':e.name==='SyntaxError'?'Respuesta del servidor no válida.':e.message;
+    throw Object.assign(new Error(reason+' Tu grabación está disponible para escuchar. No se modificó tu puntuación.'),{service:true});
+  } finally {clearTimeout(timeout)}
 }
-
-async function doSentenceAttempt() {
-  if (level.disabled) return;
-  const controls = [level, ...['vocabNextBtn','vocabPrevBtn','passBtn','sentenceBtn','vocabRetryBtn','csvInput','resetBtn'].map(el)];
-  controls.forEach(c=>c.disabled=true);
-  try { await scoreSentence(); } finally { controls.forEach(c=>c.disabled=false); }
+async function evaluateSentence(word,blob){
+  const form=new FormData();
+  form.append('audio',blob,audioName('sentence',blob));
+  form.append('target_word',word);
+  return analyze('/evaluate-sentence',form);
 }
+function doSentenceAttempt(){return exclusive(scoreSentence)}
 async function scoreSentence() {
   const item = vocabWords[vocabIndex];
   const r = vocabResult();
 
   try {
-    setVocabStatus("warn", "🎙 ESCUCHANDO…", `Usa “${item.word}” en una oración.`);
-    const blob = await recordFor(7000);
+    const blob=await capture(7,'Usa “'+item.word+'” en una oración.',setVocabStatus);
 
     setVocabStatus("warn", "ANALIZANDO…", "Whisper está revisando tu oración.");
     const result = await evaluateSentence(item.word, blob);
@@ -241,7 +295,7 @@ async function scoreSentence() {
     saveAll();
 
   } catch (err) {
-    setVocabStatus("bad", "NO SE PUDO EVALUAR", err.message || "Intenta de nuevo.");
+    setVocabStatus("bad", err.service?'SERVICIO DE EVALUACIÓN NO DISPONIBLE':'NO SE PUDO GRABAR', err.message || "Intenta de nuevo.");
   }
 }
 
@@ -328,78 +382,24 @@ function escapeHtml(s) {
   }[c]));
 }
 
-async function startBatchRecording() {
-  if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) {
-    setPronStatus("bad", "MICRÓFONO NO DISPONIBLE", "Este navegador no permite grabar audio.");
-    return;
-  }
-
-  try {
-    batchStream = await navigator.mediaDevices.getUserMedia({audio:true});
-    batchChunks = [];
-    const options = {};
-    if (window.MediaRecorder && MediaRecorder.isTypeSupported("audio/webm;codecs=opus")) {
-      options.mimeType = "audio/webm;codecs=opus";
-    }
-
-    batchRecorder = new MediaRecorder(batchStream, options);
-    batchRecorder.ondataavailable = e => { if (e.data?.size) batchChunks.push(e.data); };
-    batchRecorder.start(1000);
-
-    el("startBatchBtn").disabled = true;
-    el("stopBatchBtn").disabled = false;
-    el("startBatchBtn").classList.add("recording");
-    setPronStatus("warn", "● GRABANDO", "Lee todas las palabras en orden. Al terminar, pulsa DETENER Y ANALIZAR.");
-
-  } catch (err) {
-    batchStream?.getTracks().forEach(t => t.stop());
-    batchStream = null;
-    setPronStatus("bad", "NO SE PUDO GRABAR", err.message);
-  }
-}
-
-async function stopBatchRecording() {
-  if (!batchRecorder || batchRecorder.state !== "recording") return;
-
-  el("stopBatchBtn").disabled = true;
-  setPronStatus("warn", "ANALIZANDO…", "Whisper está revisando el bloque completo.");
-
-  const blob = await new Promise(resolve => {
-    batchRecorder.onstop = () => {
-      batchStream?.getTracks().forEach(t => t.stop());
-      resolve(new Blob(batchChunks, {type:batchRecorder.mimeType || "audio/webm"}));
-    };
-    batchRecorder.stop();
+function startBatchRecording(){
+  return exclusive(async()=>{
+    try {
+      const block=currentBlockWords();
+      const blob=await capture(0,'Pronunciación',setPronStatus);
+      setPronStatus('warn','ANALIZANDO…','Enviando el bloque al servidor.');
+      const form=new FormData();
+      form.append('audio',blob,audioName('block',blob));
+      form.append('expected_words',JSON.stringify(block.map(x=>x.word)));
+      const result=await analyze('/evaluate-batch',form);
+      pronResults[blockKey()]=result;
+      saveAll(); renderPronResults(result);
+      const recognized=result.results.filter(x=>x.pass).length;
+      setPronStatus('good','✓ ANÁLISIS TERMINADO',recognized+' de '+result.results.length+' palabras fueron reconocidas.');
+    } catch(e){setPronStatus('bad',e.service?'SERVICIO DE EVALUACIÓN NO DISPONIBLE':'NO SE PUDO COMPLETAR EL BLOQUE',e.message)}
   });
-
-  el("startBatchBtn").disabled = false;
-  el("startBatchBtn").classList.remove("recording");
-
-  try {
-    const block = currentBlockWords();
-    const form = new FormData();
-    form.append("audio", blob, "block.webm");
-    form.append("expected_words", JSON.stringify(block.map(x => x.word)));
-
-    const response = await fetch(`${BACKEND_URL}/evaluate-batch`, {
-      method:"POST",
-      body:form
-    });
-
-    if (!response.ok) throw new Error(await response.text() || `Error ${response.status}`);
-    const result = await response.json();
-
-    pronResults[blockKey()] = result;
-    saveAll();
-    renderPronResults(result);
-
-    const recognized = result.results.filter(x => x.pass).length;
-    setPronStatus("good", "✓ ANÁLISIS TERMINADO", `${recognized} de ${result.results.length} palabras fueron reconocidas.`);
-
-  } catch (err) {
-    setPronStatus("bad", "NO SE PUDO ANALIZAR", err.message || "Intenta de nuevo.");
-  }
 }
+function stopBatchRecording(){el('stopBatchBtn').disabled=true;stopCapture?.()}
 
 function setPronStatus(kind, title, detail) {
   el("pronStatusBox").className = `status ${kind}`;
