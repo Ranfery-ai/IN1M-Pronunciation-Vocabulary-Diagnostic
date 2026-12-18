@@ -17,20 +17,60 @@ const DEFAULT_WORDS = [
 const el = id => document.getElementById(id);
 
 let words = loadWords();
-let vocabIndex = Number(localStorage.getItem("in1m_v3_vocab_index") || 0);
-let vocabResults = JSON.parse(localStorage.getItem("in1m_v3_vocab_results") || "{}");
+const basic = [
+  ['choose','tʃuz'],['bring','brɪŋ'],['spend','spɛnd'],['forget','fɚˈɡɛt'],['wait','weɪt'],
+  ['lend','lɛnd'],['owe','oʊ'],['save','seɪv'],['need','nid'],['enough','ɪˈnʌf'],
+  ['usually','ˈjuʒuəli'],['already','ɔlˈrɛdi'],['before','bɪˈfɔr'],['between','bɪˈtwin'],['without','wɪˈðaʊt'],
+  ['busy','ˈbɪzi'],['hungry','ˈhʌŋɡri'],['ready','ˈrɛdi'],['early','ˈɝli'],['cheap','tʃip'],
+  ['neighbor','ˈneɪbɚ'],['weather','ˈwɛðɚ'],['change','tʃeɪndʒ'],['ticket','ˈtɪkɪt'],['mistake','mɪˈsteɪk'],
+  ['leave','liv'],['find','faɪnd'],['carry','ˈkæri'],['remember','rɪˈmɛmbɚ'],['explain','ɪkˈspleɪn']
+].map(([word,ipa]) => ({word,ipa}));
+
+const intermediate = [
+  ['afford','əˈfɔrd'],['despite','dɪˈspaɪt'],['borrow','ˈbɑroʊ'],['avoid','əˈvɔɪd'],
+  ['unless','ənˈlɛs'],['worth','wɝθ'],['likely','ˈlaɪkli'],['although','ɔlˈðoʊ'],
+  ['struggle','ˈstrʌɡəl'],['otherwise','ˈʌðɚwaɪz'],['overlook','ˌoʊvɚˈlʊk'],['reluctant','rɪˈlʌktənt'],
+  ['shortage','ˈʃɔrtɪdʒ'],['withdraw','wɪðˈdrɔ'],['reliable','rɪˈlaɪəbəl'],['outcome','ˈaʊtkʌm'],
+  ['misleading','ˌmɪsˈlidɪŋ'],['drawback','ˈdrɔbæk'],['underestimate','ˌʌndɚˈɛstəmeɪt'],['nevertheless','ˌnɛvɚðəˈlɛs']
+].map(([word,ipa]) => ({word,ipa}));
+const label = document.createElement('label');
+label.style.cssText = 'display:flex;align-items:center;justify-content:center;gap:12px;margin:0 0 18px;font-weight:700;flex-wrap:wrap';
+label.textContent = 'Nivel de vocabulario';
+const level = document.createElement('select');
+level.id = 'vocabLevel';
+level.style.cssText = 'font:inherit;padding:10px 14px;border-radius:12px;border:1px solid #94a3b8;background:white;color:#111827;width:auto';
+level.add(new Option('Basic','basic'));
+level.add(new Option('Intermediate','intermediate'));
+label.append(level);
+el('vocabPanel').prepend(label);
+let custom = JSON.stringify(words) !== JSON.stringify(DEFAULT_WORDS);
+if (custom) level.add(new Option('CSV','csv'));
+const preferred = localStorage.getItem('in1m_level');
+level.value = Array.from(level.options).some(o=>o.value===preferred) ? preferred : custom ? 'csv' : 'basic';
+const prefix = () => level.value === 'csv' ? 'in1m_v3_vocab_' : 'in1m_' + level.value + '_';
+let vocabWords, vocabIndex, vocabResults;
+function loadLevel() {
+  vocabWords = level.value === 'intermediate' ? intermediate : level.value === 'csv' ? words : basic;
+  vocabIndex = Number(localStorage.getItem(prefix()+'index') || 0);
+  if (!Number.isInteger(vocabIndex) || vocabIndex < 0 || vocabIndex >= vocabWords.length) vocabIndex = 0;
+  vocabResults = JSON.parse(localStorage.getItem(prefix()+'results') || '{}');
+  localStorage.setItem('in1m_level',level.value);
+}
+loadLevel();
+level.addEventListener('change',()=>{loadLevel(); renderVocab();});
+
 let pronResults = JSON.parse(localStorage.getItem("in1m_v3_pron_results") || "{}");
 let pronBlockIndex = Number(localStorage.getItem("in1m_v3_pron_block") || 0);
 let batchRecorder = null;
 let batchChunks = [];
 let batchStream = null;
 
-if (vocabIndex >= words.length) vocabIndex = 0;
+
 
 function saveAll() {
   localStorage.setItem("in1m_v3_words", JSON.stringify(words));
-  localStorage.setItem("in1m_v3_vocab_index", String(vocabIndex));
-  localStorage.setItem("in1m_v3_vocab_results", JSON.stringify(vocabResults));
+  localStorage.setItem(prefix()+'index', String(vocabIndex));
+  localStorage.setItem(prefix()+'results', JSON.stringify(vocabResults));
   localStorage.setItem("in1m_v3_pron_results", JSON.stringify(pronResults));
   localStorage.setItem("in1m_v3_pron_block", String(pronBlockIndex));
 }
@@ -73,7 +113,7 @@ el("pronModeBtn").addEventListener("click", () => {
 /* ---------------- VOCABULARY ---------------- */
 
 function vocabKey(i = vocabIndex) {
-  return `${i}:${words[i]?.word || ""}`;
+  return `${i}:${vocabWords[i]?.word || ""}`;
 }
 
 function vocabResult(i = vocabIndex) {
@@ -83,15 +123,15 @@ function vocabResult(i = vocabIndex) {
 }
 
 function renderVocab() {
-  const item = words[vocabIndex];
+  const item = vocabWords[vocabIndex];
   const r = vocabResult();
 
   el("vocabWord").textContent = item.word;
   el("vocabIpa").textContent = item.ipa ? `/${item.ipa}/` : "";
   el("vocabIpa").classList.add("hidden");
 
-  el("vocabProgressText").textContent = `Palabra ${vocabIndex + 1} de ${words.length}`;
-  el("vocabProgressBar").style.width = `${((vocabIndex + 1) / words.length) * 100}%`;
+  el("vocabProgressText").textContent = `Palabra ${vocabIndex + 1} de ${vocabWords.length}`;
+  el("vocabProgressBar").style.width = `${((vocabIndex + 1) / vocabWords.length) * 100}%`;
 
   if (r.status === "active" && r.attempts.length) {
     const last = r.attempts[r.attempts.length - 1];
@@ -162,7 +202,13 @@ async function evaluateSentence(word, blob) {
 }
 
 async function doSentenceAttempt() {
-  const item = words[vocabIndex];
+  if (level.disabled) return;
+  const controls = [level, ...['vocabNextBtn','vocabPrevBtn','passBtn','sentenceBtn','vocabRetryBtn','csvInput','resetBtn'].map(el)];
+  controls.forEach(c=>c.disabled=true);
+  try { await scoreSentence(); } finally { controls.forEach(c=>c.disabled=false); }
+}
+async function scoreSentence() {
+  const item = vocabWords[vocabIndex];
   const r = vocabResult();
 
   try {
@@ -204,7 +250,7 @@ function passVocab() {
   r.status = "passed";
   saveAll();
   renderVocab();
-  if (vocabIndex < words.length - 1) {
+  if (vocabIndex < vocabWords.length - 1) {
     vocabIndex++;
     renderVocab();
   }
@@ -227,9 +273,9 @@ function updateVocabSummary() {
 el("sentenceBtn").addEventListener("click", doSentenceAttempt);
 el("vocabRetryBtn").addEventListener("click", doSentenceAttempt);
 el("passBtn").addEventListener("click", passVocab);
-el("vocabListenBtn").addEventListener("click", () => speakText(words[vocabIndex].word, .7));
+el("vocabListenBtn").addEventListener("click", () => speakText(vocabWords[vocabIndex].word, .7));
 el("vocabNextBtn").addEventListener("click", () => {
-  if (vocabIndex < words.length - 1) vocabIndex++;
+  if (vocabIndex < vocabWords.length - 1) vocabIndex++;
   renderVocab();
 });
 el("vocabPrevBtn").addEventListener("click", () => {
@@ -432,6 +478,11 @@ el("csvInput").addEventListener("change", async e => {
     const imported = parseCSV(await file.text());
     if (!imported.length) throw new Error("No se encontraron palabras.");
     words = imported;
+    if (!custom) level.add(new Option('CSV','csv'));
+    custom = true;
+    level.value = 'csv';
+    vocabWords = words;
+    localStorage.setItem('in1m_level','csv');
     vocabIndex = 0;
     pronBlockIndex = 0;
     vocabResults = {};
@@ -450,7 +501,7 @@ el("exportBtn").addEventListener("click", () => {
     "vocabulary_status", "vocabulary_attempts", "last_sentence",
     "pronunciation_recognized", "heard_as", "match_score", "batch_transcript"
   ]];
-  words.forEach((w,i) => {
+  vocabWords.forEach((w,i) => {
     const r = vocabResults[`${i}:${w.word}`] || {attempts:[],status:""};
     const last = r.attempts?.length ? r.attempts[r.attempts.length - 1] : null;
     rows.push([
@@ -484,6 +535,10 @@ el("exportBtn").addEventListener("click", () => {
 
 el("resetBtn").addEventListener("click", () => {
   if (!confirm("¿Borrar todos los resultados guardados en este dispositivo?")) return;
+  for (const key of ['in1m_basic_', 'in1m_intermediate_', 'in1m_v3_vocab_']) {
+    localStorage.removeItem(key+'index');
+    localStorage.removeItem(key+'results');
+  }
   vocabIndex = 0;
   pronBlockIndex = 0;
   vocabResults = {};
