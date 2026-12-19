@@ -1,3 +1,4 @@
+window.Historia ??= {start(){},ready(){},hide(){}};
 const BACKEND_URL = "https://in1m-pronunciation-api.onrender.com";
 
 const DEFAULT_WORDS = [
@@ -287,13 +288,14 @@ function showGoal(active,done){
 }
 function showAttempt(last){
   review.hidden=!last.pending;
-  const heard='Whisper escuchó: “'+(last.transcript||'—')+'”';
+  const heard='Se escuchó: “'+(last.transcript||'—')+'”';
   if(last.pending){setVocabStatus('warn','PALABRA DETECTADA · REVISA TU RESPUESTA',heard);return;}
   if(last.pass) setVocabStatus('good','✓ PALABRA APROBADA',heard);
   else setVocabStatus('warn','POR PRACTICAR',(last.feedback||'Vuelve a intentarlo.')+' '+heard);
 }
 function renderVocab() {
   stopSpeech();
+  Historia.hide();
   clearRetry();
   const item = vocabWords[vocabIndex];
   const r = vocabResult();
@@ -392,8 +394,10 @@ async function capture(seconds, name, status) {
           if(status) status('warn',state.textContent,hint.textContent);
         };
         update(); tick=setInterval(update,250);
-        if(seconds) timer=setTimeout(stopCapture,seconds*1000);
-        else el('stopBatchBtn').disabled=false;
+        if(seconds){
+          timer=setTimeout(stopCapture,seconds*1000);
+          if(status){finishClip.disabled=false;el('vocabStatusBox').after(finishClip);finishClip.focus({preventScroll:true})}
+        } else el('stopBatchBtn').disabled=false;
       };
       recorder.start(1000);
     });
@@ -411,12 +415,18 @@ async function capture(seconds, name, status) {
     throw new Error(hint.textContent);
   } finally {
     clearTimeout(timer); clearInterval(tick); cancelAnimationFrame(frame); meter.value=0;
+    finishClip.remove();
     stopCapture=null; el('stopBatchBtn').disabled=true;
     stream?.getTracks().forEach(t=>t.stop()); context?.close().catch(()=>{});
   }
 }
 el('testMic').onclick=()=>exclusive(async()=>{try{await capture(5,'Prueba local');}catch{}});
 function audioName(base,blob){return base+(blob.type.includes('mp4')?'.m4a':blob.type.includes('ogg')?'.ogg':'.webm')}
+const finishClip=document.createElement('button');
+finishClip.type='button';
+finishClip.textContent='■ YA TERMINÉ';
+finishClip.className='primary finish';
+finishClip.onclick=()=>{finishClip.disabled=true;setTimeout(()=>stopCapture?.(),250)};
 const retryClip=document.createElement('button');
 retryClip.type='button';
 retryClip.textContent='Reenviar esta grabación';
@@ -426,7 +436,17 @@ function offerRetry(box, action){
   retryClip.onclick=action;
   el(box).after(retryClip);
 }
+const AWAKE_MS=10*60*1000;
+let lastReply=0;
+async function wakeService(){
+  if(document.hidden || Date.now()-lastReply<AWAKE_MS-60000)return;
+  try{const reply=await fetch(BACKEND_URL+'/',{cache:'no-store'});if(reply.ok)lastReply=Date.now()}catch{}
+}
+wakeService();
+setInterval(wakeService,60000);
+document.addEventListener('visibilitychange',wakeService);
 async function waitForService(status){
+  if(Date.now()-lastReply<AWAKE_MS)return;
   const deadline=Date.now()+100000;
   status('warn','CONECTANDO…','Tu grabación está lista. El servidor puede tardar en iniciar.');
   while(Date.now()<deadline){
@@ -435,6 +455,7 @@ async function waitForService(status){
     try {
       const reply=await fetch(BACKEND_URL+'/',{signal:ctrl.signal,cache:'no-store'});
       if(reply.ok && (await reply.json()).status==='ok'){
+        lastReply=Date.now();
         status('warn','ANALIZANDO…','Servidor conectado. Estamos evaluando tu grabación.');
         return;
       }
@@ -452,9 +473,11 @@ async function analyze(path,form){
     const response=await fetch(BACKEND_URL+path,{method:'POST',body:form,signal:controller.signal});
     if(!response.ok) throw new Error('El servidor respondió HTTP '+response.status+'.');
     const data=await response.json();
+    lastReply=Date.now();
     if(path==='/evaluate-batch'?!Array.isArray(data?.results):typeof data?.pass!=='boolean') throw new Error('Respuesta de evaluación incompleta.');
     return data;
   } catch(e){
+    lastReply=0;
     const reason=e.name==='AbortError'?'El servidor tardó más de 120 segundos.':e.name==='TypeError'?'Revisa tu conexión o inténtalo más tarde.':e.name==='SyntaxError'?'Respuesta del servidor no válida.':e.message;
     throw Object.assign(new Error(reason+' Tu grabación está disponible para escuchar. No se modificó tu puntuación.'),{service:true});
   } finally {clearTimeout(timeout)}
@@ -468,6 +491,7 @@ async function evaluateSentence(word,blob){
 function doSentenceAttempt(){return exclusive(scoreSentence)}
 async function scoreSentence(saved) {
   clearRetry();
+  Historia.hide();
   let blob=saved;
   const item = vocabWords[vocabIndex];
   const r = vocabResult();
@@ -475,7 +499,8 @@ async function scoreSentence(saved) {
   try {
     blob=blob||await capture(item.prompt?25:level.value==='intermediate2'?12:7,'Usa “'+item.word+'” en una oración.',setVocabStatus);
 
-    setVocabStatus("warn", "ANALIZANDO…", "Whisper está revisando tu oración.");
+    setVocabStatus("warn", "ANALIZANDO…", "Estamos revisando tu oración.");
+    Historia.start('vocabStatusBox');
     const result = await evaluateSentence(item.word, blob);
 
     let feedback=checkUsage(item.word,result);
@@ -498,7 +523,7 @@ async function scoreSentence(saved) {
   } catch (err) {
     if(err.service) offerRetry('vocabStatusBox',()=>exclusive(()=>scoreSentence(blob)));
     setVocabStatus("bad", err.service?'SERVICIO DE EVALUACIÓN NO DISPONIBLE':'NO SE PUDO GRABAR', err.message || "Intenta de nuevo.");
-  }
+  } finally {Historia.ready()}
 }
 
 function passVocab() {
@@ -568,6 +593,7 @@ function currentBlockWords() {
 
 function renderPronBlock() {
   stopSpeech();
+  Historia.hide();
   clearRetry();
   if (pronBlockIndex >= totalBlocks()) pronBlockIndex = totalBlocks() - 1;
   const block = currentBlockWords();
@@ -597,11 +623,13 @@ function escapeHtml(s) {
 function startBatchRecording(saved){
   let blob=saved instanceof Blob?saved:null;
   clearRetry();
+  Historia.hide();
   return exclusive(async()=>{
     try {
       const block=currentBlockWords();
       blob=blob||await capture(0,'Pronunciación',setPronStatus);
-      setPronStatus('warn','ANALIZANDO…','Enviando el bloque al servidor.');
+      setPronStatus('warn','ANALIZANDO…','Estamos revisando el bloque.');
+      Historia.start('pronStatusBox');
       const form=new FormData();
       form.append('audio',blob,audioName('block',blob));
       form.append('expected_words',JSON.stringify(block.map(x=>x.word)));
@@ -611,6 +639,7 @@ function startBatchRecording(saved){
       const recognized=result.results.filter(x=>x.pass).length;
       setPronStatus('good','✓ ANÁLISIS TERMINADO',recognized+' de '+result.results.length+' palabras fueron reconocidas.');
     } catch(e){if(e.service) offerRetry('pronStatusBox',()=>startBatchRecording(blob));setPronStatus('bad',e.service?'SERVICIO DE EVALUACIÓN NO DISPONIBLE':'NO SE PUDO COMPLETAR EL BLOQUE',e.message)}
+    finally {Historia.ready()}
   });
 }
 function stopBatchRecording(){el('stopBatchBtn').disabled=true;stopCapture?.()}
@@ -641,7 +670,7 @@ function renderPronResults(result) {
     const ipa = item?.ipa ? ` /${item.ipa}/` : "";
     return `<div class="review-word">
       <span><strong>${escapeHtml(r.expected)}</strong>${escapeHtml(ipa)}</span>
-      <button data-say="${escapeHtml(r.expected)}">🔊</button>
+      <button class="sound" data-say="${escapeHtml(r.expected)}" aria-label="Escuchar ${escapeHtml(r.expected)}"></button>
     </div>`;
   }).join("");
 

@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="theme-color" content="#111827" />
   <title>IN1M — Diagnóstico de Vocabulario y Pronunciación</title>
-  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="style.css?v=2" />
 <style>#vocabPanel [hidden]{display:none!important} #vocabPanel .word{overflow-wrap:anywhere}.word-chip{overflow-wrap:anywhere;min-width:0}</style></head>
 <body>
   <main class="app-shell">
@@ -50,9 +50,9 @@
         <div id="vocabIpa" class="ipa hidden"></div>
 
         <div class="action-row">
-          <button id="sentenceBtn" class="primary">🎙 USAR EN UNA ORACIÓN</button>
-          <button id="passBtn">⏭ OMITIR</button>
-          <button id="vocabListenBtn">🔊 ESCUCHAR PALABRA</button>
+          <button id="sentenceBtn" class="primary">USAR EN UNA ORACIÓN</button>
+          <button id="passBtn">OMITIR</button>
+          <button id="vocabListenBtn" class="sound">ESCUCHAR PALABRA</button>
         </div>
 
         <div id="vocabStatusBox" class="status neutral">
@@ -106,9 +106,9 @@
         <div id="pronWordGrid" class="word-grid"></div>
 
         <div class="action-row recording-actions">
-          <button id="startBatchBtn" class="primary">🎙 INICIAR GRABACIÓN</button>
-          <button id="stopBatchBtn" disabled>⏹ DETENER Y ANALIZAR</button>
-          <button id="listenBlockBtn">🔊 ESCUCHAR BLOQUE</button>
+          <button id="startBatchBtn" class="primary">INICIAR GRABACIÓN</button>
+          <button id="stopBatchBtn" disabled>■ DETENER Y ANALIZAR</button>
+          <button id="listenBlockBtn" class="sound">ESCUCHAR BLOQUE</button>
         </div>
 
         <div id="pronStatusBox" class="status neutral">
@@ -154,6 +154,15 @@
       </div>
     </section>
 
+    <section class="card">
+      <p class="section-label">SIGUE PRACTICANDO</p>
+      <p>Practica vocabulario con tarjetas en inglés en el Flashcard Lab.</p>
+      <div class="tool-row">
+        <a class="button primary" href="https://ingles.ranfery.com/flashcards">Abrir el Flashcard Lab</a>
+        <a class="button" href="https://ingles.ranfery.com/">Volver a Inglés en un Mes</a>
+      </div>
+    </section>
+
     <footer>
       <p><strong>IN1M:</strong> no basta con reconocer una palabra. La meta es poder usarla.</p>
       <p class="fineprint">
@@ -162,6 +171,7 @@
     </footer>
   </main>
 
-  <script src="app.js?v=audio-7"></script>
+  <script src="historia.js?v=1"></script>
+  <script src="app.js?v=audio-8"></script>
 </body>
 </html>
