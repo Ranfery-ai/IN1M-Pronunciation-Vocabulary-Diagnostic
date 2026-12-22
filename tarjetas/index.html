@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tarjetas de vocabulario</title>
+<meta name="claude:search" content="Twenty illustrated English flashcards with the most common words. Tap a card to see the sentence, the synonym and the opposite, and hear the word and the example aloud. Dark plum page with a cream card and a colorful drawing. Vocabulary practice, flash cards, tarjetas.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@800;900&family=Inter:wght@400;500;600;700&display=swap">
+<style>
+/* Colores de la marca IN1M */
+:root{color-scheme:dark;--fondo:#130d1c;--panel:#2a1c40;--texto:#f7f2fb;--suave:#cfc3dc;--lima:#e6ef3b;--violeta:#c77dff;--tinta:#1a1224;--crema:#fff9f0;--lavanda:#e9dfff}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--fondo);color:var(--texto);font:17px/1.5 Inter,system-ui,sans-serif}
+main{max-width:860px;margin:0 auto;padding:clamp(20px,4vw,44px) clamp(16px,4vw,32px) 56px}
+h1{margin:0 0 8px;font:900 clamp(32px,6vw,50px)/1.05 "Inter Tight",Inter,sans-serif;letter-spacing:-.02em;text-wrap:balance}
+.intro{margin:0 0 24px;color:var(--suave);max-width:38em}
+button{font:700 16px/1.2 Inter,system-ui,sans-serif;color:inherit;cursor:pointer;min-height:48px;border-radius:14px;touch-action:manipulation}
+:focus-visible{outline:3px solid var(--violeta);outline-offset:3px}
+.avance{display:flex;align-items:center;gap:14px;margin:0 0 14px;font-weight:700;font-variant-numeric:tabular-nums}
+.avance progress{flex:1;height:8px;appearance:none;border:0;border-radius:8px;overflow:hidden;background:var(--panel)}
+.avance progress::-webkit-progress-bar{background:var(--panel)}.avance progress::-webkit-progress-value{background:var(--lima)}.avance progress::-moz-progress-bar{background:var(--lima)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body><main>
+<h1>Tarjetas de vocabulario</h1>
+<p class="intro">Las 20 palabras más comunes del inglés. Mira el dibujo, lee la pista y trata de decir la palabra antes de voltear la tarjeta.</p>
+<div class="avance"><span id="cuenta">1 / 20</span><progress id="barra" max="20" value="1" aria-label="Avance"></progress></div>
+<style>
+/* TARJETA. El dibujo siempre se ve; solo cambia el panel de texto. */
+.tarjeta{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);background:var(--crema);color:var(--tinta);border-radius:26px;overflow:hidden;min-height:400px;transition:background .2s}
+.tarjeta.volteada{background:var(--lavanda)}
+.dibujo{background:#eaf3ff;display:flex}.dibujo img{display:block;width:100%;height:100%;object-fit:cover}
+.texto{display:flex;flex-direction:column;padding:clamp(20px,3.4vw,34px);gap:18px}
+.pista{margin:auto 0;font:600 clamp(22px,3vw,28px)/1.3 Inter,sans-serif;text-wrap:balance}
+.voltear{border:0;background:var(--tinta);color:#fff;padding:14px 20px;width:100%}
+.frase{margin:0;font:600 clamp(25px,3.5vw,33px)/1.35 Inter,sans-serif}
+mark{background:var(--lima);color:inherit;border-radius:6px;padding:.02em .16em;font-weight:800;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+.sonidos{display:grid;gap:10px}
+.sonidos button{display:flex;align-items:center;gap:12px;border:2px solid var(--tinta);background:#fff;color:var(--tinta);padding:10px 16px;text-align:left}
+.sonidos svg{flex:none}.sonidos button.suena{background:var(--lima)}
+.pares{margin:auto 0 0;display:grid;gap:8px}.pares p{margin:0;display:flex;align-items:center;gap:14px;font:600 20px/1.25 Inter,sans-serif}
+.pares b{font-size:32px;line-height:1;width:28px;text-align:center}.igual b{color:#1d7a45}.contra b{color:#b3261e}
+.ver{align-self:start;border:0;background:none;color:#5b2796;padding:8px 0;min-height:44px;text-decoration:underline;text-underline-offset:3px}
+[hidden]{display:none!important}
+@media(max-width:640px){.tarjeta{grid-template-columns:minmax(0,1fr);min-height:0}.dibujo{aspect-ratio:4/3}.texto{min-height:310px}}
+</style>
+<article class="tarjeta" id="tarjeta" aria-live="polite">
+<div class="dibujo"><img id="dibujo" width="800" height="600" alt=""></div>
+<div class="texto" id="frente"><p class="pista" id="pista" lang="en"></p><button class="voltear" id="voltear" type="button">Ver la respuesta</button></div>
+<div class="texto" id="reverso" hidden>
+<p class="frase" id="frase" lang="en"></p>
+<div class="sonidos">
+<button type="button" id="oirPalabra"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5v5h3.5L12 19V5L7.500 9.5Z" fill="currentColor"/><path d="M15.500 9a4.500 4.500 0 0 1 0 6M18.300 6.300a8.500 8.500 0 0 1 0 11.400"/></svg><span>Escuchar la palabra</span></button>
+<button type="button" id="oirFrase"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5v5h3.5L12 19V5L7.500 9.5Z" fill="currentColor"/><path d="M15.500 9a4.500 4.500 0 0 1 0 6M18.300 6.300a8.500 8.500 0 0 1 0 11.400"/></svg><span>Escuchar el ejemplo</span></button>
+</div>
+<div class="pares" lang="en"><p class="igual" id="igual"><b aria-label="means the same as">=</b><span></span></p><p class="contra" id="contra"><b aria-label="is different from">≠</b><span></span></p></div>
+<button class="ver" id="regresar" type="button">Ver la pista otra vez</button>
+</div>
+</article>
+<style>
+.mover{display:flex;gap:12px;margin-top:16px}.mover button{flex:1;border:2px solid #6b4f8f;background:var(--panel);padding:12px 18px}.mover #siguiente{background:var(--lima);border-color:var(--lima);color:var(--tinta)}
+.mover button:disabled{opacity:.45;cursor:default}
+.auto{display:inline-flex;align-items:center;gap:12px;min-height:48px;margin-top:12px;color:var(--suave);cursor:pointer}.auto input{width:22px;height:22px;accent-color:var(--lima);margin:0}
+#aviso{color:var(--suave);margin:6px 0 0;min-height:1.5em}
+</style>
+<div class="mover"><button type="button" id="anterior">Anterior</button><button type="button" id="siguiente">Siguiente</button></div>
+<label class="auto"><input type="checkbox" id="auto" checked> Que suene sola al voltear</label>
+<p id="aviso" role="status"></p>
+</main>
+<script>
+{
+const TARJETAS = [
+ {
+  "n": 1,
+  "word": "the",
+  "definition": "Use this word before a noun when we know which one.",
+  "sentence": "The sun is hot.",
+  "start": 0,
+  "length": 3,
+  "sentenceCaps": "THE sun is hot.",
+  "synonym": "",
+  "opposite": "a, an",
+  "image": "img/01-the.webp",
+  "imageAlt": "A bright sun",
+  "audioWord": "audio/01-the-word.mp3",
+  "audioSentence": "audio/01-the-sentence.mp3"
+ },
+ {
+  "n": 2,
+  "word": "be",
+  "definition": "The verb for who or what someone is. (am, is, are)",
+  "sentence": "I want to be a doctor.",
+  "start": 10,
+  "length": 2,
+  "sentenceCaps": "I want to BE a doctor.",
+  "synonym": "become",
+  "opposite": "",
+  "image": "img/02-be.webp",
+  "imageAlt": "A child imagining a doctor",
+  "audioWord": "audio/02-be-word.mp3",
+  "audioSentence": "audio/02-be-sentence.mp3"
+ },
+ {
+  "n": 3,
+  "word": "to",
+  "definition": "In the direction of a place.",
+  "sentence": "I walk to school.",
+  "start": 7,
+  "length": 2,
+  "sentenceCaps": "I walk TO school.",
+  "synonym": "",
+  "opposite": "from",
+  "image": "img/03-to.webp",
+  "imageAlt": "A person walking, with an arrow pointing at a school",
+  "audioWord": "audio/03-to-word.mp3",
+  "audioSentence": "audio/03-to-sentence.mp3"
+ },
+ {
+  "n": 4,
+  "word": "of",
+  "definition": "Connects an amount or a part with a thing.",
+  "sentence": "I want a cup of coffee.",
+  "start": 13,
+  "length": 2,
+  "sentenceCaps": "I want a cup OF coffee.",
+  "synonym": "",
+  "opposite": "",
+  "image": "img/04-of.webp",
+  "imageAlt": "A cup of coffee",
+  "audioWord": "audio/04-of-word.mp3",
+  "audioSentence": "audio/04-of-sentence.mp3"
+ },
+ {
+  "n": 5,
+  "word": "and",
+  "definition": "Joins two things.",
+  "sentence": "I like bread and cheese.",
+  "start": 13,
+  "length": 3,
+  "sentenceCaps": "I like bread AND cheese.",
+  "synonym": "plus",
+  "opposite": "or",
+  "image": "img/05-and.webp",
+  "imageAlt": "Bread, a plus sign and cheese",
+  "audioWord": "audio/05-and-word.mp3",
+  "audioSentence": "audio/05-and-sentence.mp3"
+ },
+ {
+  "n": 6,
+  "word": "a",
+  "definition": "Any one thing. Use it before consonant sounds.",
+  "sentence": "I see a cat.",
+  "start": 6,
+  "length": 1,
+  "sentenceCaps": "I see A cat.",
+  "synonym": "one",
+  "opposite": "the",
+  "image": "img/06-a.webp",
+  "imageAlt": "One cat",
+  "audioWord": "audio/06-a-word.mp3",
+  "audioSentence": "audio/06-a-sentence.mp3"
+ },
+ {
+  "n": 7,
+  "word": "in",
+  "definition": "With something all around it. Not outside.",
+  "sentence": "The cat is in the box.",
+  "start": 11,
+  "length": 2,
+  "sentenceCaps": "The cat is IN the box.",
+  "synonym": "inside",
+  "opposite": "out of",
+  "image": "img/07-in.webp",
+  "imageAlt": "A cat looking out from inside a box",
+  "audioWord": "audio/07-in-word.mp3",
+  "audioSentence": "audio/07-in-sentence.mp3"
+ },
+ {
+  "n": 8,
+  "word": "that",
+  "definition": "Points to one thing far from you.",
+  "sentence": "That star is very bright.",
+  "start": 0,
+  "length": 4,
+  "sentenceCaps": "THAT star is very bright.",
+  "synonym": "",
+  "opposite": "this",
+  "image": "img/08-that.webp",
+  "imageAlt": "A hand pointing at a star far away",
+  "audioWord": "audio/08-that-word.mp3",
+  "audioSentence": "audio/08-that-sentence.mp3"
+ },
+ {
+  "n": 9,
+  "word": "have",
+  "definition": "The verb for things that are yours.",
+  "sentence": "I have two dogs.",
+  "start": 2,
+  "length": 4,
+  "sentenceCaps": "I HAVE two dogs.",
+  "synonym": "own",
+  "opposite": "lack",
+  "image": "img/09-have.webp",
+  "imageAlt": "A person with two dogs",
+  "audioWord": "audio/09-have-word.mp3",
+  "audioSentence": "audio/09-have-sentence.mp3"
+ },
+ {
+  "n": 10,
+  "word": "I",
+  "definition": "The person who is speaking. (does the action)",
+  "sentence": "I am happy.",
+  "start": 0,
+  "length": 1,
+  "sentenceCaps": "I am happy.",
+  "synonym": "",
+  "opposite": "you",
+  "image": "img/10-i.webp",
+  "imageAlt": "A happy face speaking, inside a circle",
+  "audioWord": "audio/10-i-word.mp3",
+  "audioSentence": "audio/10-i-sentence.mp3"
+ },
+ {
+  "n": 11,
+  "word": "it",
+  "definition": "One thing or animal that we already talked about.",
+  "sentence": "I have a balloon. It is red.",
+  "start": 18,
+  "length": 2,
+  "sentenceCaps": "I have a balloon. IT is red.",
+  "synonym": "",
+  "opposite": "",
+  "image": "img/11-it.webp",
+  "imageAlt": "A red balloon",
+  "audioWord": "audio/11-it-word.mp3",
+  "audioSentence": "audio/11-it-sentence.mp3"
+ },
+ {
+  "n": 12,
+  "word": "for",
+  "definition": "Shows who receives something.",
+  "sentence": "This gift is for you.",
+  "start": 13,
+  "length": 3,
+  "sentenceCaps": "This gift is FOR you.",
+  "synonym": "",
+  "opposite": "from",
+  "image": "img/12-for.webp",
+  "imageAlt": "A gift with an arrow pointing at a child",
+  "audioWord": "audio/12-for-word.mp3",
+  "audioSentence": "audio/12-for-sentence.mp3"
+ },
+ {
+  "n": 13,
+  "word": "not",
+  "definition": "Makes a sentence negative.",
+  "sentence": "Do not swim here.",
+  "start": 3,
+  "length": 3,
+  "sentenceCaps": "Do NOT swim here.",
+  "synonym": "",
+  "opposite": "",
+  "image": "img/13-not.webp",
+  "imageAlt": "A swimmer behind a red \"no\" sign",
+  "audioWord": "audio/13-not-word.mp3",
+  "audioSentence": "audio/13-not-sentence.mp3"
+ },
+ {
+  "n": 14,
+  "word": "on",
+  "definition": "Touching the top of something.",
+  "sentence": "The cat is on the box.",
+  "start": 11,
+  "length": 2,
+  "sentenceCaps": "The cat is ON the box.",
+  "synonym": "on top of",
+  "opposite": "off",
+  "image": "img/14-on.webp",
+  "imageAlt": "A cat standing on top of a closed box",
+  "audioWord": "audio/14-on-word.mp3",
+  "audioSentence": "audio/14-on-sentence.mp3"
+ },
+ {
+  "n": 15,
+  "word": "with",
+  "definition": "When two people or things are together.",
+  "sentence": "I walk with my dog.",
+  "start": 7,
+  "length": 4,
+  "sentenceCaps": "I walk WITH my dog.",
+  "synonym": "together with",
+  "opposite": "without",
+  "image": "img/15-with.webp",
+  "imageAlt": "A person and a dog walking together",
+  "audioWord": "audio/15-with-word.mp3",
+  "audioSentence": "audio/15-with-sentence.mp3"
+ },
+ {
+  "n": 16,
+  "word": "he",
+  "definition": "One man or boy. (does the action)",
+  "sentence": "He is my teacher.",
+  "start": 0,
+  "length": 2,
+  "sentenceCaps": "HE is my teacher.",
+  "synonym": "",
+  "opposite": "she",
+  "image": "img/16-he.webp",
+  "imageAlt": "Someone talking about a man, who is inside a circle",
+  "audioWord": "audio/16-he-word.mp3",
+  "audioSentence": "audio/16-he-sentence.mp3"
+ },
+ {
+  "n": 17,
+  "word": "as",
+  "definition": "Shows the job or role a person has.",
+  "sentence": "She works as a nurse.",
+  "start": 10,
+  "length": 2,
+  "sentenceCaps": "She works AS a nurse.",
+  "synonym": "",
+  "opposite": "",
+  "image": "img/17-as.webp",
+  "imageAlt": "A nurse beside a hospital",
+  "audioWord": "audio/17-as-word.mp3",
+  "audioSentence": "audio/17-as-sentence.mp3"
+ },
+ {
+  "n": 18,
+  "word": "you",
+  "definition": "The person I am talking to.",
+  "sentence": "You are my friend.",
+  "start": 0,
+  "length": 3,
+  "sentenceCaps": "YOU are my friend.",
+  "synonym": "",
+  "opposite": "I",
+  "image": "img/18-you.webp",
+  "imageAlt": "Someone speaking to a person inside a circle",
+  "audioWord": "audio/18-you-word.mp3",
+  "audioSentence": "audio/18-you-sentence.mp3"
+ },
+ {
+  "n": 19,
+  "word": "do",
+  "definition": "To perform an action or a task.",
+  "sentence": "I do my homework.",
+  "start": 2,
+  "length": 2,
+  "sentenceCaps": "I DO my homework.",
+  "synonym": "complete",
+  "opposite": "",
+  "image": "img/19-do.webp",
+  "imageAlt": "A child with a notebook and a pencil",
+  "audioWord": "audio/19-do-word.mp3",
+  "audioSentence": "audio/19-do-sentence.mp3"
+ },
+ {
+  "n": 20,
+  "word": "at",
+  "definition": "Shows an exact place or an exact time.",
+  "sentence": "I am at the bus stop.",
+  "start": 5,
+  "length": 2,
+  "sentenceCaps": "I am AT the bus stop.",
+  "synonym": "",
+  "opposite": "away from",
+  "image": "img/20-at.webp",
+  "imageAlt": "A person standing next to a bus stop",
+  "audioWord": "audio/20-at-word.mp3",
+  "audioSentence": "audio/20-at-sentence.mp3"
+ }
+];
+const $ = id => document.getElementById(id);
+const sonido = new Audio(); sonido.preload = 'auto';   // un solo reproductor: así también suena en iPhone
+let i = 0, cola = [];
+
+function sonar(lista) {                                // lista: [[archivo, boton, texto], ...]
+  cola = lista.slice(1);
+  const [archivo, boton, texto] = lista[0];
+  document.querySelectorAll('.suena').forEach(b => b.classList.remove('suena'));
+  boton.classList.add('suena'); $('aviso').textContent = '';
+  sonido.onended = () => { boton.classList.remove('suena'); if (cola.length) setTimeout(() => cola.length && sonar(cola), 350); };
+  sonido.onerror = () => vozDelNavegador(texto, boton);
+  sonido.src = archivo;
+  sonido.play().catch(e => { if (e.name !== 'AbortError') { boton.classList.remove('suena'); if (e.name === 'NotAllowedError') $('aviso').textContent = 'Toca “Escuchar” para oírla.'; } });
+}
+function vozDelNavegador(texto, boton) {               // respaldo si el archivo no carga
+  boton.classList.remove('suena');
+  if (!('speechSynthesis' in window)) { $('aviso').textContent = 'No se pudo cargar el audio. Revisa tu conexión.'; return; }
+  const v = new SpeechSynthesisUtterance(texto); v.lang = 'en-US'; v.rate = .85; speechSynthesis.cancel(); speechSynthesis.speak(v);
+}
+function callar() { cola = []; sonido.onended = sonido.onerror = null; sonido.pause(); document.querySelectorAll('.suena').forEach(b => b.classList.remove('suena')); }
+const palabra = () => [TARJETAS[i].audioWord, $('oirPalabra'), TARJETAS[i].word];
+const frase = () => [TARJETAS[i].audioSentence, $('oirFrase'), TARJETAS[i].sentence];
+
+function mostrar() {
+  callar(); const t = TARJETAS[i];
+  $('tarjeta').classList.remove('volteada'); $('frente').hidden = false; $('reverso').hidden = true; $('aviso').textContent = '';
+  $('dibujo').src = t.image; $('dibujo').alt = t.imageAlt; $('pista').textContent = t.definition;
+  const m = document.createElement('mark'); m.textContent = t.sentence.slice(t.start, t.start + t.length);
+  $('frase').replaceChildren(t.sentence.slice(0, t.start), m, t.sentence.slice(t.start + t.length));
+  for (const [id, v] of [['igual', t.synonym], ['contra', t.opposite]]) { $(id).hidden = !v; $(id).lastElementChild.textContent = v; }
+  $('cuenta').textContent = (i + 1) + ' / ' + TARJETAS.length; $('barra').value = i + 1;
+  $('anterior').disabled = i === 0; $('siguiente').textContent = i === TARJETAS.length - 1 ? 'Empezar otra vez' : 'Siguiente';
+  const s = TARJETAS[i + 1]; if (s) { new Image().src = s.image; }
+}
+function voltear(a) {
+  $('tarjeta').classList.toggle('volteada', a); $('frente').hidden = a; $('reverso').hidden = !a;
+  if (a) { if ($('auto').checked) sonar([palabra(), frase()]); $('oirPalabra').focus({ preventScroll: true }); } else { callar(); $('voltear').focus({ preventScroll: true }); }
+}
+$('voltear').onclick = () => voltear(true);
+$('regresar').onclick = () => voltear(false);
+$('dibujo').onclick = () => voltear($('reverso').hidden);
+$('oirPalabra').onclick = () => sonar([palabra()]);
+$('oirFrase').onclick = () => sonar([frase()]);
+$('anterior').onclick = () => { if (i) { i--; mostrar(); } };
+$('siguiente').onclick = () => { i = (i + 1) % TARJETAS.length; mostrar(); };
+addEventListener('keydown', e => { if (e.target.tagName === 'INPUT') return; if (e.key === 'ArrowRight') $('siguiente').click(); if (e.key === 'ArrowLeft') $('anterior').click(); });
+mostrar();
+}
+</script></body></html>
